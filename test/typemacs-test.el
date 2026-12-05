@@ -305,5 +305,21 @@
                 'typst-ts-mode))
     (should (= (cl-count #'typemacs-mode typst-ts-mode-hook) 1))))
 
+(ert-deftest typemacs-test-fontify-marks-changed-parse-ranges ()
+  "Editing a Typst delimiter marks distant text for refontification."
+  (skip-unless (treesit-language-available-p 'typst))
+  (skip-unless (fboundp 'treesit-parser-changed-regions))
+  (with-temp-buffer
+    (setq-local treesit-primary-parser (treesit-parser-create 'typst))
+    (typemacs-fontify-mode 1)
+    (insert "$ a + b\n\npara one\n\npara two\n")
+    (put-text-property (point-min) (point-max) 'fontified t)
+    (goto-char (point-max))
+    (insert "$")
+    (should-not (get-text-property 1 'fontified))
+    (put-text-property (point-min) (point-max) 'fontified t)
+    (delete-char -1)
+    (should-not (get-text-property 1 'fontified))))
+
 (provide 'typemacs-test)
 ;;; typemacs-test.el ends here

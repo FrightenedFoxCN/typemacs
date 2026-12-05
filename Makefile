@@ -1,5 +1,5 @@
 EMACS ?= emacs
-ELISP = typemacs-session.el typemacs-eglot.el typemacs-preview.el typemacs-sync.el typemacs-table.el typemacs.el
+ELISP = typemacs-session.el typemacs-eglot.el typemacs-preview.el typemacs-sync.el typemacs-table.el typemacs-fontify.el typemacs.el
 
 .PHONY: check compile test integration
 

@@ -16,6 +16,7 @@
 
 (require 'typemacs-sync)
 (require 'typemacs-table)
+(require 'typemacs-fontify)
 
 (defvar-local typemacs--pending-start nil
   "Main file and browser preference awaiting an Eglot connection.")
@@ -97,6 +98,7 @@ An existing .typ auto-mode association takes precedence over the fallback."
   (add-to-list 'auto-mode-alist '("\\.typ\\'" . typemacs-source-mode) t)
   (dolist (hook '(typst-ts-mode-hook typst-mode-hook typemacs-source-mode-hook))
     (add-hook hook #'typemacs-mode))
+  (add-hook 'typst-ts-mode-hook #'typemacs-fontify-mode)
   (add-hook 'eglot-managed-mode-hook #'typemacs--managed-changed))
 
 (defun typemacs--check-source ()

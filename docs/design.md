@@ -21,6 +21,7 @@ flowchart LR
 | `typemacs-preview.el` | 异步预览启动、浏览器后端、WebKit 窗口 |
 | `typemacs-sync.el` | 双向定位、位置编码、跟随节流 |
 | `typemacs-table.el` | Typst 表格词法扫描、单元格导航、对齐及行列编辑 |
+| `typemacs-fontify.el` | tree-sitter 高亮修复：在编辑阶段标记解析变化的区间 |
 
 只由 Eglot 发送 `didOpen`/`didChange`/`didClose`。启动预览和手动定位前，先刷新该连接所有 managed buffers 的待发修改，以包含尚未保存的主文件和章节。渲染更新从 Tinymist 直接进入浏览器。
 
@@ -56,9 +57,17 @@ flowchart LR
 
 表格按键通过 keymap filter 仅在支持的单元格内生效，其他位置交还原绑定。这个模块不求值 Typst，不推断动态列数、展开内容、`table.cell` 的布局以及横竖线；显式命令对不支持的形式报错。它产生普通 buffer 修改，由已有 Eglot 同步链路发送。
 
+## 高亮修复
+
+Typst 的 `$`、反引号、`[` 等分隔符会改变远处文本的语法，闭合公式时中间整段都要重新着色。Emacs 只在 redisplay 前把 tree-sitter 的变化区间标记为待重绘，而 `treesit-parser-changed-regions` 每次重新解析只回答一次；Typst 编辑期间的 electric-indent、Eglot、Imenu 往往先解析，变化区间被提前消费，编辑点以外的旧配色就不再刷新。
+
+`typemacs-fontify.el` 在 `after-change-functions` 中先用这些区间把文本标记为待重绘，之后无论谁先解析都不影响结果。它不主动重新解析或重绘，也不改变与 Tinymist 的协议交互；Emacs 29/30 没有变化区间接口，退回按光标两侧的顶层语法节点标记。
+
 ## 验证范围
 
 ERT 覆盖 Unicode/emoji/tab 与窄化 buffer 的位置转换、共享会话、重复启动、启动取消后的迟到回复、任务清理、计时器清理和浏览器回退。真实 Tinymist 测试覆盖本地 HTTP 前端、未保存的 include 文件、错误恢复、定位命令与共享语言服务。
+
+高亮修复的 ERT 直接检查编辑后被标记为待重绘的区间，需要本机安装 Typst 语法库。
 
 表格 ERT 覆盖单元格导航、末行追加、行列增删和移动、表头表尾、列宽、嵌套语法与注释、Unicode 对齐、按键回退、narrowing、缓存失效及单步撤销。可用时调用真实 Typst 编译编辑后的源码。
 
